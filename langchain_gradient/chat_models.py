@@ -19,6 +19,7 @@ from typing import (
 from gradient import Gradient, AsyncGradient
 from langchain_core.callbacks import (
     CallbackManagerForLLMRun,
+    AsyncCallbackManagerForLLMRun,
 )
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import (
@@ -368,7 +369,7 @@ class ChatGradient(BaseChatModel):
         self,
         messages: List[BaseMessage],
         stop: Optional[List[str]] = None,
-        run_manager: Optional[CallbackManagerForLLMRun] = None,
+        run_manager: Optional[AsyncCallbackManagerForLLMRun] = None,
         **kwargs: Any,
     ) -> AsyncIterator[ChatGenerationChunk]:
         if not self.api_key:
@@ -443,7 +444,7 @@ class ChatGradient(BaseChatModel):
 
                 chunk = ChatGenerationChunk(message=AIMessageChunk(**chunk_kwargs))
                 if run_manager and content:
-                    run_manager.on_llm_new_token(content, chunk=chunk)
+                    await run_manager.on_llm_new_token(content, chunk=chunk)
                 yield chunk
 
             # Optionally yield usage metadata at the end if available
@@ -478,7 +479,7 @@ class ChatGradient(BaseChatModel):
         loop = asyncio.get_event_loop()
         queue: asyncio.Queue = asyncio.Queue()
 
-        async def producer():
+        async def producer() -> None:
             async for chunk in self._astream(*args, **kwargs):
                 await queue.put(chunk)
             await queue.put(None)
